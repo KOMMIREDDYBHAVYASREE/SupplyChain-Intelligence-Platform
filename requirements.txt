@@ -1,0 +1,32 @@
+
+# Backend
+fastapi
+uvicorn[standard]
+pydantic
+
+# Database
+sqlalchemy
+psycopg2-binary
+python-dotenv
+
+# Machine Learning and Data Processing
+pandas
+numpy
+scikit-learn
+xgboost
+joblib
+
+# Data Visualization
+matplotlib
+seaborn
+
+# RAG and Generative AI
+sentence-transformers
+faiss-cpu
+groq
+pypdf
+langchain-text-splitters
+
+# Development
+jupyter
+ipykernel

@@ -1,0 +1,35 @@
+# SUPPLIER AGREEMENT
+**Contract ID:** SC-2026-001
+**Supplier:** ABC Electronics
+**Buyer:** SupplyChain Intelligence Demo Company
+**Effective Date:** 1 December 2026
+## 1. Delivery Terms
+The supplier must deliver all ordered products within 7 calendar days from the order confirmation
+date.
+The supplier must notify the buyer immediately if a shipment is expected to be delayed.
+## 2. Late Delivery Penalty
+If a shipment is delayed beyond the agreed delivery date due to reasons within the supplier's
+control, the supplier will be subject to a penalty of 2% of the total order value for every additional
+7-day period of delay.
+Penalties will not apply to delays caused by documented force majeure events.
+## 3. Payment Terms
+The buyer must complete payment within 30 calendar days after receiving the products and the
+corresponding invoice.
+Payments will be processed through bank transfer.
+## 4. Quality Requirements
+All electronic components must meet the agreed product specifications.
+The buyer has the right to reject defective products and request replacement within 15 days of
+delivery.
+## 5. Supplier Responsibilities
+The supplier must:
+- Maintain sufficient inventory to fulfil confirmed orders.
+- Provide accurate shipment tracking information.
+- Ensure products are properly packaged.
+- Notify the buyer about potential supply disruptions.
+## 6. Force Majeure
+Neither party will be held responsible for delays caused by events beyond reasonable control,
+including natural disasters, government restrictions, and major transportation disruptions.
+## 7. Contract Duration
+This agreement remains valid for 12 months from the effective date unless terminated earlier by
+mutual agreement.
+**End of Agreement**

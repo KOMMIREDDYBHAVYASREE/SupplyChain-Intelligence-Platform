@@ -1,7 +1,9 @@
 
 import { useState, useEffect } from 'react';
 import './App.css';
-const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
+
+const API_URL = "https://supply-chain-intelligence-api.onrender.com".replace(/\/+$/, "");
+
 function App() {
 
   // Shipment prediction state
@@ -23,7 +25,9 @@ function App() {
   const [shortageRisk, setShortageRisk] = useState([]);
   const [demandForecast, setDemandForecast] = useState([]);
   const [recommendations, setRecommendations] = useState([]);
+
   const [activeSection, setActiveSection] = useState('Dashboard');
+
   // Dashboard statistics
   const [stats, setStats] = useState({
     total_shipments: 0,
@@ -40,99 +44,57 @@ function App() {
   const [ragAnswer, setRagAnswer] = useState('');
   const [ragLoading, setRagLoading] = useState(false);
 
-
   // --------------------------------
   // Fetch dashboard data
   // --------------------------------
 
   useEffect(() => {
 
-    const fetchDashboardData = async () => {
-
+    const fetchData = async (endpoint, setter, transform = data => data) => {
       try {
+        const response = await fetch(`${API_URL}${endpoint}`);
 
-        // Fetch inventory
-        const response = await fetch(
-          'http://127.0.0.1:8000/inventory'
-        );
-        if (!response.ok) throw new Error('Inventory fetch failed');
+        if (!response.ok) {
+          throw new Error(`${endpoint} failed: ${response.status}`);
+        }
+
         const data = await response.json();
-        setInventory(data);
-
-
-        // Fetch low stock
-        const lowResponse = await fetch(
-          '${API_URL}/inventory/low-stock'
-        );
-        if (!lowResponse.ok) throw new Error('Low stock fetch failed');
-        const lowData = await lowResponse.json();
-        setLowStock(lowData.items);
-
-
-        // Fetch inventory shortage risk
-        const riskResponse = await fetch(
-          'http://127.0.0.1:8000/inventory/shortage-risk'
-        );
-        if (!riskResponse.ok) throw new Error('Shortage risk fetch failed');
-        const riskData = await riskResponse.json();
-        setShortageRisk(riskData.items);
-
-
-        // Fetch dashboard statistics
-        const statsResponse = await fetch(
-          'http://127.0.0.1:8000/dashboard/stats'
-        );
-        if (!statsResponse.ok) throw new Error('Stats fetch failed');
-        const statsData = await statsResponse.json();
-        setStats(statsData);
-
-
-        // Fetch supplier performance
-        const supplierResponse = await fetch(
-          'http://127.0.0.1:8000/suppliers/performance'
-        );
-        if (!supplierResponse.ok) throw new Error('Supplier fetch failed');
-        const supplierData = await supplierResponse.json();
-        setSuppliers(supplierData);
-        const forecastResponse = await fetch(
-  'http://127.0.0.1:8000/forecast/demand'
-);
-
-if (!forecastResponse.ok) {
-  throw new Error('Demand forecast fetch failed');
-}
-
-const forecastData = await forecastResponse.json();
-
-setDemandForecast(forecastData.forecasts);
-const recommendationResponse = await fetch(
-  'http://127.0.0.1:8000/inventory/recommendations'
-);
-
-if (!recommendationResponse.ok) {
-  throw new Error('Inventory recommendations fetch failed');
-}
-
-const recommendationData = await recommendationResponse.json();
-
-setRecommendations(recommendationData.recommendations);
+        setter(transform(data));
 
       } catch (error) {
-        console.error('Dashboard fetching error:', error);
+        console.error(`Error fetching ${endpoint}:`, error);
       }
     };
 
-    fetchDashboardData();
+    fetchData('/inventory', setInventory);
+
+    fetchData('/inventory/low-stock', setLowStock,
+      data => data.items || []
+    );
+
+    fetchData('/inventory/shortage-risk', setShortageRisk,
+      data => data.items || []
+    );
+
+    fetchData('/dashboard/stats', setStats);
+
+    fetchData('/suppliers/performance', setSuppliers);
+
+    fetchData('/forecast/demand', setDemandForecast,
+      data => data.forecasts || []
+    );
+
+    fetchData('/inventory/recommendations', setRecommendations,
+      data => data.recommendations || []
+    );
 
   }, []);
-
 
   // --------------------------------
   // Shipment form handling
   // --------------------------------
 
   function handleChange(event) {
-
     const { name, value } = event.target;
 
     setShipment({
@@ -140,7 +102,6 @@ setRecommendations(recommendationData.recommendations);
       [name]: value
     });
   }
-
 
   // --------------------------------
   // Shipment prediction
@@ -152,19 +113,16 @@ setRecommendations(recommendationData.recommendations);
 
     try {
 
-      const response = await fetch(
-        'http://127.0.0.1:8000/predict',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify(shipment)
-        }
-      );
+      const response = await fetch(`${API_URL}/predict`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(shipment)
+      });
 
       if (!response.ok) {
-        throw new Error('Prediction failed');
+        throw new Error(`Prediction failed: ${response.status}`);
       }
 
       const data = await response.json();
@@ -177,7 +135,6 @@ setRecommendations(recommendationData.recommendations);
 
     }
   };
-
 
   // --------------------------------
   // RAG chatbot handling
@@ -196,21 +153,18 @@ setRecommendations(recommendationData.recommendations);
 
     try {
 
-      const response = await fetch(
-        'http://127.0.0.1:8000/rag/ask',
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            question: ragQuestion
-          })
-        }
-      );
+      const response = await fetch(`${API_URL}/rag/ask`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          question: ragQuestion
+        })
+      });
 
       if (!response.ok) {
-        throw new Error('Failed to get AI response');
+        throw new Error(`Failed to get AI response: ${response.status}`);
       }
 
       const data = await response.json();
@@ -228,7 +182,6 @@ setRecommendations(recommendationData.recommendations);
     }
   };
 
-
   // --------------------------------
   // Dashboard UI
   // --------------------------------
@@ -240,55 +193,48 @@ setRecommendations(recommendationData.recommendations);
       {/* Sidebar */}
 
       <aside className="sidebar">
-  <h2>SupplyChain AI</h2>
+        <h2>SupplyChain AI</h2>
 
-  <nav>
-    {[
-      'Dashboard',
-      'Shipment Prediction',
-      'Inventory',
-      'Suppliers',
-      'Reports'
-    ].map((section) => (
-      <p
-        key={section}
-        className={activeSection === section ? 'active' : ''}
-        onClick={() => {
-          setActiveSection(section);
+        <nav>
+          {[
+            'Dashboard',
+            'Shipment Prediction',
+            'Inventory',
+            'Suppliers',
+            'Reports'
+          ].map((section) => (
+            <p
+              key={section}
+              className={activeSection === section ? 'active' : ''}
+              onClick={() => {
+                setActiveSection(section);
 
-          const sectionIds = {
-            Dashboard: 'dashboard',
-            'Shipment Prediction': 'shipment-prediction',
-            Inventory: 'inventory',
-            Suppliers: 'suppliers',
-            Reports: 'reports'
-          };
+                const sectionIds = {
+                  Dashboard: 'dashboard',
+                  'Shipment Prediction': 'shipment-prediction',
+                  Inventory: 'inventory',
+                  Suppliers: 'suppliers',
+                  Reports: 'reports'
+                };
 
-          document.getElementById(sectionIds[section])
-            ?.scrollIntoView({ behavior: 'smooth' });
-        }}
-      >
-        {section}
-      </p>
-    ))}
-  </nav>
-</aside>
-
+                document.getElementById(sectionIds[section])
+                  ?.scrollIntoView({ behavior: 'smooth' });
+              }}
+            >
+              {section}
+            </p>
+          ))}
+        </nav>
+      </aside>
 
       <main className="main-content">
 
         {/* Header */}
 
         <header className="header" id="dashboard">
-
           <h1>Supply Chain Dashboard</h1>
-
-          <p>
-            Monitor and predict supply chain disruptions
-          </p>
-
+          <p>Monitor and predict supply chain disruptions</p>
         </header>
-
 
         {/* Dashboard Statistics */}
 
@@ -316,16 +262,13 @@ setRecommendations(recommendationData.recommendations);
 
         </section>
 
-
         {/* Shipment Prediction */}
 
         <section className="prediction-section" id="shipment-prediction">
 
           <h2>Shipment Delay Prediction</h2>
 
-          <p>
-            Enter shipment details to predict delivery delays.
-          </p>
+          <p>Enter shipment details to predict delivery delays.</p>
 
           <form onSubmit={handleSubmit} className="prediction-form">
 
@@ -341,7 +284,6 @@ setRecommendations(recommendationData.recommendations);
               required
             />
 
-
             <label>Distance (km)</label>
 
             <input
@@ -352,7 +294,6 @@ setRecommendations(recommendationData.recommendations);
               min="1"
               required
             />
-
 
             <label>Shipping Mode</label>
 
@@ -367,7 +308,6 @@ setRecommendations(recommendationData.recommendations);
               <option>Rail</option>
             </select>
 
-
             <label>Quantity</label>
 
             <input
@@ -379,7 +319,6 @@ setRecommendations(recommendationData.recommendations);
               required
             />
 
-
             <label>Shipping Cost</label>
 
             <input
@@ -390,7 +329,6 @@ setRecommendations(recommendationData.recommendations);
               min="0"
               required
             />
-
 
             <label>Weather Condition</label>
 
@@ -404,7 +342,6 @@ setRecommendations(recommendationData.recommendations);
               <option>Stormy</option>
             </select>
 
-
             <label>Season</label>
 
             <select
@@ -416,34 +353,25 @@ setRecommendations(recommendationData.recommendations);
               <option>Peak</option>
             </select>
 
-
             <button type="submit">
               Predict Shipment Delay
             </button>
 
           </form>
 
-
           {result && (
-
             <div className="result-card">
-
               <h3>Prediction Result</h3>
-
               <h2>{result.status}</h2>
-
               <p>
                 Delay Probability: {
                   (result.delay_probability * 100).toFixed(2)
                 }%
               </p>
-
             </div>
-
           )}
 
         </section>
-
 
         {/* Inventory Overview */}
 
@@ -454,26 +382,18 @@ setRecommendations(recommendationData.recommendations);
           <div className="inventory-grid">
 
             {inventory.map((item) => (
-
               <div
                 className="inventory-card"
                 key={item.inventory_id}
               >
-
                 <h3>{item.product_name}</h3>
-
                 <p>Warehouse: {item.warehouse_location}</p>
-
                 <p>Available: {item.available_quantity}</p>
-
                 <p>Reorder Level: {item.reorder_level}</p>
-
               </div>
-
             ))}
 
           </div>
-
 
           {/* Low Stock Alerts */}
 
@@ -482,26 +402,18 @@ setRecommendations(recommendationData.recommendations);
           <div className="inventory-grid">
 
             {lowStock.map((item, index) => (
-
               <div
                 className="inventory-card low-stock-card"
                 key={index}
               >
-
                 <h3>{item.product_name}</h3>
-
                 <p>Available: {item.available_quantity}</p>
-
                 <p>Reorder Level: {item.reorder_level}</p>
-
                 <strong>Restocking Required!</strong>
-
               </div>
-
             ))}
 
           </div>
-
 
           {/* Inventory Shortage Risk */}
 
@@ -510,104 +422,92 @@ setRecommendations(recommendationData.recommendations);
           <div className="inventory-grid">
 
             {shortageRisk.map((item, index) => (
-
               <div
                 className="inventory-card"
                 key={index}
               >
-
                 <h3>{item.product_name}</h3>
-
                 <p>Warehouse: {item.warehouse_location}</p>
-
                 <p>Available Stock: {item.available_quantity}</p>
-
                 <p>Reserved Stock: {item.reserved_quantity}</p>
-
                 <p>
                   Usable Stock: <strong>{item.usable_stock}</strong>
                 </p>
-
                 <p>Reorder Level: {item.reorder_level}</p>
-                     <p>
-  Target Stock: {item.target_stock}
-</p>
-
-<p>
-  Recommended Reorder Quantity: {
-    item.recommended_reorder_quantity
-  }
-</p>
-                <strong>
-                  {item.inventory_status}
-                </strong>
-
+                <p>Target Stock: {item.target_stock}</p>
+                <p>
+                  Recommended Reorder Quantity: {
+                    item.recommended_reorder_quantity
+                  }
+                </p>
+                <strong>{item.inventory_status}</strong>
               </div>
-
             ))}
 
           </div>
 
         </div>
 
+        {/* Demand Forecasting */}
+
         <section className="inventory-section">
-  <h2>Demand Forecasting</h2>
 
-  <div className="inventory-grid">
-    {demandForecast.map((item, index) => (
-      <div className="inventory-card" key={index}>
-        <h3>{item.product_name}</h3>
+          <h2>Demand Forecasting</h2>
 
-        <p>
-          Forecast Date: {item.forecast_date}
-        </p>
+          <div className="inventory-grid">
 
-        <p>
-          Predicted Demand: {item.predicted_demand} units
-        </p>
-      </div>
-    ))}
-  </div>
-</section>
-<section className="inventory-section">
-  <h2>AI-Powered Inventory Recommendations</h2>
+            {demandForecast.map((item, index) => (
+              <div className="inventory-card" key={index}>
+                <h3>{item.product_name}</h3>
+                <p>Forecast Date: {item.forecast_date}</p>
+                <p>
+                  Predicted Demand: {item.predicted_demand} units
+                </p>
+              </div>
+            ))}
 
-  <div className="inventory-grid">
-    {recommendations.map((item, index) => (
-      <div className="inventory-card" key={index}>
-        <h3>{item.product_name}</h3>
+          </div>
 
-        <p>Warehouse: {item.warehouse_location}</p>
+        </section>
 
-        <p>Available Stock: {item.available_quantity}</p>
+        {/* AI Inventory Recommendations */}
 
-        <p>Reserved Stock: {item.reserved_quantity}</p>
+        <section className="inventory-section">
 
-        <p>Usable Stock: {item.usable_stock}</p>
+          <h2>AI-Powered Inventory Recommendations</h2>
 
-        <p>
-          Predicted Daily Demand: {
-            item.predicted_daily_demand
-          } units
-        </p>
+          <div className="inventory-grid">
 
-        <p>
-          7-Day Target Stock: {
-            item.target_stock_7_days
-          } units
-        </p>
+            {recommendations.map((item, index) => (
+              <div className="inventory-card" key={index}>
+                <h3>{item.product_name}</h3>
+                <p>Warehouse: {item.warehouse_location}</p>
+                <p>Available Stock: {item.available_quantity}</p>
+                <p>Reserved Stock: {item.reserved_quantity}</p>
+                <p>Usable Stock: {item.usable_stock}</p>
+                <p>
+                  Predicted Daily Demand: {
+                    item.predicted_daily_demand
+                  } units
+                </p>
+                <p>
+                  7-Day Target Stock: {
+                    item.target_stock_7_days
+                  } units
+                </p>
+                <p>
+                  Recommended Reorder: {
+                    item.recommended_reorder_quantity
+                  } units
+                </p>
+                <strong>{item.inventory_status}</strong>
+              </div>
+            ))}
 
-        <p>
-          Recommended Reorder: {
-            item.recommended_reorder_quantity
-          } units
-        </p>
+          </div>
 
-        <strong>{item.inventory_status}</strong>
-      </div>
-    ))}
-  </div>
-</section>
+        </section>
+
         {/* Supplier Performance */}
 
         <div className="supplier-section" id="suppliers">
@@ -617,41 +517,32 @@ setRecommendations(recommendationData.recommendations);
           <div className="supplier-grid">
 
             {suppliers.map((supplier) => (
-
               <div
                 className="supplier-card"
                 key={supplier.supplier_id}
               >
-
                 <h3>{supplier.supplier_name}</h3>
-
                 <p>
                   Reliability Score: {supplier.reliability_score}%
                 </p>
-
                 <p>
                   Total Shipments: {supplier.total_shipments}
                 </p>
-
                 <p>
                   Delayed Shipments: {supplier.delayed_shipments}
                 </p>
-
                 <p>
                   On-time Shipments: {
                     supplier.total_shipments -
                     supplier.delayed_shipments
                   }
                 </p>
-
               </div>
-
             ))}
 
           </div>
 
         </div>
-
 
         {/* RAG Contract Assistant */}
 
@@ -679,108 +570,120 @@ setRecommendations(recommendationData.recommendations);
 
           </form>
 
-
           {ragAnswer && (
-
             <div className="rag-answer">
-
               <h3>AI Answer</h3>
-
               <p>{ragAnswer}</p>
-
             </div>
-
           )}
 
         </div>
-<section className="reports-section" id="reports">
-  <h2>Reports & Analytics</h2>
-  <p className="reports-subtitle">
-    Overview of supply chain performance and inventory insights.
-  </p>
 
-  {/* Demand Forecast Chart */}
-  <div className="report-card">
-    <h3>Predicted Demand by Product</h3>
+        {/* Reports & Analytics */}
 
-    {demandForecast.map((item, index) => {
-      const maxDemand = Math.max(
-        ...demandForecast.map(x => x.predicted_demand),
-        1
-      );
+        <section className="reports-section" id="reports">
 
-      return (
-        <div className="chart-row" key={index}>
-          <span>{item.product_name}</span>
+          <h2>Reports & Analytics</h2>
 
-          <div className="chart-track">
-            <div
-              className="chart-bar"
-              style={{
-                width: `${(item.predicted_demand / maxDemand) * 100}%`
-              }}
-            />
+          <p className="reports-subtitle">
+            Overview of supply chain performance and inventory insights.
+          </p>
+
+          {/* Demand Forecast Chart */}
+
+          <div className="report-card">
+
+            <h3>Predicted Demand by Product</h3>
+
+            {demandForecast.map((item, index) => {
+
+              const maxDemand = Math.max(
+                ...demandForecast.map(x => x.predicted_demand),
+                1
+              );
+
+              return (
+                <div className="chart-row" key={index}>
+                  <span>{item.product_name}</span>
+
+                  <div className="chart-track">
+                    <div
+                      className="chart-bar"
+                      style={{
+                        width: `${(item.predicted_demand / maxDemand) * 100}%`
+                      }}
+                    />
+                  </div>
+
+                  <strong>{item.predicted_demand}</strong>
+                </div>
+              );
+
+            })}
+
           </div>
 
-          <strong>{item.predicted_demand}</strong>
-        </div>
-      );
-    })}
-  </div>
+          {/* Supplier Reliability Chart */}
 
-  {/* Supplier Reliability Chart */}
-  <div className="report-card">
-    <h3>Supplier Reliability</h3>
+          <div className="report-card">
 
-    {suppliers.map((item) => (
-      <div className="chart-row" key={item.supplier_id}>
-        <span>{item.supplier_name}</span>
+            <h3>Supplier Reliability</h3>
 
-        <div className="chart-track">
-          <div
-            className="chart-bar supplier-bar"
-            style={{
-              width: `${item.reliability_score}%`
-            }}
-          />
-        </div>
+            {suppliers.map((item) => (
+              <div className="chart-row" key={item.supplier_id}>
+                <span>{item.supplier_name}</span>
 
-        <strong>{item.reliability_score}%</strong>
-      </div>
-    ))}
-  </div>
+                <div className="chart-track">
+                  <div
+                    className="chart-bar supplier-bar"
+                    style={{
+                      width: `${item.reliability_score}%`
+                    }}
+                  />
+                </div>
 
-  {/* Inventory Reorder Summary */}
-  <div className="report-card">
-    <h3>Inventory Reorder Summary</h3>
+                <strong>{item.reliability_score}%</strong>
+              </div>
+            ))}
 
-    <div className="report-summary">
-      <div>
-        <span>Total Products</span>
-        <strong>{recommendations.length}</strong>
-      </div>
+          </div>
 
-      <div>
-        <span>Products Requiring Reorder</span>
-        <strong>
-          {recommendations.filter(
-            item => item.recommended_reorder_quantity > 0
-          ).length}
-        </strong>
-      </div>
+          {/* Inventory Reorder Summary */}
 
-      <div>
-        <span>Sufficient Stock</span>
-        <strong>
-          {recommendations.filter(
-            item => item.recommended_reorder_quantity === 0
-          ).length}
-        </strong>
-      </div>
-    </div>
-  </div>
-</section>
+          <div className="report-card">
 
+            <h3>Inventory Reorder Summary</h3>
+
+            <div className="report-summary">
+
+              <div>
+                <span>Total Products</span>
+                <strong>{recommendations.length}</strong>
+              </div>
+
+              <div>
+                <span>Products Requiring Reorder</span>
+                <strong>
+                  {recommendations.filter(
+                    item => item.recommended_reorder_quantity > 0
+                  ).length}
+                </strong>
+              </div>
+
+              <div>
+                <span>Sufficient Stock</span>
+                <strong>
+                  {recommendations.filter(
+                    item => item.recommended_reorder_quantity === 0
+                  ).length}
+                </strong>
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
 
       </main>
 

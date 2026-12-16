@@ -27,7 +27,10 @@ DATABASE_URL = URL.create(
     database=DB_NAME
 )
 
-engine = create_engine(DATABASE_URL)
+engine = create_engine(
+    DATABASE_URL,
+    connect_args={"sslmode": "require"}
+)
 
 # Create connection engine
 engine = create_engine(DATABASE_URL)

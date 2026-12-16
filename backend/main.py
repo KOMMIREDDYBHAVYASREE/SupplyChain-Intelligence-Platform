@@ -12,7 +12,7 @@ sys.path.append(str(ML_SRC))
 RAG_SRC = BASE_DIR / "rag" / "src"
 sys.path.append(str(RAG_SRC))
 
-from rag_chat import ask_question
+
 
 from predict import predict_shipment
 from demand_predict import predict_next_day_demand
@@ -222,7 +222,7 @@ class QuestionInput(BaseModel):
 # RAG chatbot endpoint
 @app.post("/rag/ask")
 def ask_rag(data: QuestionInput):
-
+    from rag_chat import ask_question
     answer = ask_question(data.question)
 
     return {

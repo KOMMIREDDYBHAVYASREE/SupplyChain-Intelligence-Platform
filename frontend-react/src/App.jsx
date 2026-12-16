@@ -1,7 +1,7 @@
 
 import { useState, useEffect } from 'react';
 import './App.css';
-
+const API_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000";
 function App() {
 
   // Shipment prediction state
@@ -62,7 +62,7 @@ function App() {
 
         // Fetch low stock
         const lowResponse = await fetch(
-          'http://127.0.0.1:8000/inventory/low-stock'
+          '${API_URL}/inventory/low-stock'
         );
         if (!lowResponse.ok) throw new Error('Low stock fetch failed');
         const lowData = await lowResponse.json();
